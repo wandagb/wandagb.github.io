@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenCabinet — CS 188 Final Project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:     #0c0e13;
+    --card:   #13161f;
+    --border: #1c2030;
+    --amber:  #f0a500;
+    --slate:  #6e7a94;
+    --light:  #e2e8f4;
+    --green:  #3ecf8e;
+    --red:    #f06060;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--light);
+    font-family: 'Syne', sans-serif;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: radial-gradient(rgba(240,165,0,.07) 1px, transparent 1px);
+    background-size: 28px 28px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── TOPBAR ─────────────────────────────────────────────── */
+  .topbar {
+    position: relative; z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+    height: 52px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+
+  .logo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+  }
+
+  .topbar-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--slate);
+  }
+  .topbar-title span { color: var(--amber); }
+
+  /* ── SPLIT ──────────────────────────────────────────────── */
+  .split {
+    position: relative; z-index: 1;
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+    overflow: hidden;
+  }
+
+  .divider { background: var(--border); }
+
+  /* ── SHARED PANEL ───────────────────────────────────────── */
+  .left, .right {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── LEFT ───────────────────────────────────────────────── */
+  .left {
+    padding: 22px 44px 22px 40px;
+    animation: rise .6s ease both;
+  }
+
+  .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+
+  .left h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -.025em;
+    color: #fff;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+
+  .tagline {
+    font-size: .78rem;
+    color: var(--slate);
+    line-height: 1.6;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+
+  /* ── SECTION LABEL ──────────────────────────────────────── */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--slate);
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+  .section-label.amber { color: var(--amber); }
+
+  /* ── ARCH GRAPH — takes majority of left panel ───────────── */
+  .graph-container {
+    flex: 3;          /* 3× weight so it dominates */
+    min-height: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+
+  .graph-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* ── CODE SUMMARY — shrinks to fit content, scrolls if needed */
+  .code-summary {
+    flex: 0 1 auto;   /* don't grow, shrink if needed, natural height */
+    min-height: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 16px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .code-summary::-webkit-scrollbar { width: 4px; }
+  .code-summary::-webkit-scrollbar-track { background: transparent; }
+  .code-summary::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .cs-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(28,32,48,.9);
+    font-size: .7rem;
+  }
+  .cs-row:last-child { border-bottom: none; }
+
+  .cs-key {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--amber);
+    min-width: 82px;
+    padding-top: 1px;
+    flex-shrink: 0;
+  }
+
+  .cs-val { color: var(--slate); line-height: 1.5; }
+  .cs-val strong { color: var(--light); font-weight: 600; }
+  .cs-val code {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    background: rgba(240,165,0,.08);
+    color: var(--amber);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  /* ── RIGHT ──────────────────────────────────────────────── */
+  .right {
+    padding: 22px 40px 22px 44px;
+    animation: rise .6s .1s ease both;
+  }
+
+  video {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    max-height: 36%;
+    margin-bottom: 8px;
+  }
+
+  .video-caption {
+    font-size: .7rem;
+    color: var(--slate);
+    line-height: 1.55;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+  .video-caption strong { color: var(--light); }
+
+  /* ── LOSS GRAPH — fills remaining right-panel space ────────*/
+  .loss-graph-container {
+    flex: 1;
+    min-height: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .loss-graph-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* ── LOSS SUMMARY ───────────────────────────────────────── */
+  .loss-summary {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    flex-shrink: 0;
+  }
+
+  .loss-summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 14px;
+  }
+
+  .ls-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: .66rem;
+    line-height: 1.45;
+  }
+
+  .ls-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+  .ls-dot.blue   { background: #4a90d9; box-shadow: 0 0 4px rgba(74,144,217,.6); }
+  .ls-dot.orange { background: #e07b39; box-shadow: 0 0 4px rgba(224,123,57,.6); }
+
+  .ls-text { color: var(--slate); }
+  .ls-text strong { color: var(--light); font-weight: 600; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-dot"></div>
+    <div class="topbar-title">CS 188 &nbsp;·&nbsp; <span>OpenCabinet</span> &nbsp;·&nbsp; Winter 2026</div>
+  </div>
+</div>
+
+<div class="split">
+
+  <!-- ── LEFT ─────────────────────────────────────────────── -->
+  <div class="left">
+    <div class="eyebrow">// Project Summary</div>
+
+    <h1>Teaching a Robot<br>to Open Cabinet Doors</h1>
+
+    <p class="tagline">
+      We started with the provided baseline MLP that achieved
+      <strong style="color:var(--red)">0% success</strong>.
+      Through dataset augmentation, full normalisation, and a diffusion policy
+      with action chunking, we reached
+      <strong style="color:var(--amber)">35% on pretrain</strong> layouts.
+    </p>
+
+    <!-- Architecture image — flex:3 dominates the left panel -->
+    <div class="section-label amber">// Policy Architecture</div>
+    <div class="graph-container">
+      <img src="diff_policy_arch.jpeg" alt="Diffusion Policy Architecture" />
+    </div>
+
+    <!-- Code summary — shrinks to fit its rows, no extra space -->
+    <div class="section-label amber">// Training Script — 09_train_lowdim_unet.py</div>
+    <div class="code-summary">
+
+      <div class="cs-row">
+        <div class="cs-key">Purpose</div>
+        <div class="cs-val">Trains a <strong>1-D Conditional UNet diffusion policy</strong> on augmented low-dim demos. Denoises action trajectories conditioned on an observation window; executes as open-loop <strong>action chunks</strong> before re-planning.</div>
+      </div>
+
+      <div class="cs-row">
+        <div class="cs-key">Obs / Act</div>
+        <div class="cs-val">Obs: <strong>13-dim</strong> — EEF pos (3) + quat (4) + handle-to-EEF (3) + openness (1) + handle x-axis XY (2). Actions: <strong>7-dim</strong> active joint indices only.</div>
+      </div>
+
+      <div class="cs-row">
+        <div class="cs-key">Dataset</div>
+        <div class="cs-val"><code>CabinetAugmentedDataset</code> — sliding-window over augmented <code>.parquet</code> episodes, configurable <code>horizon</code>, boundary padding, 2% val split.</div>
+      </div>
+
+      <div class="cs-row">
+        <div class="cs-key">Normalizer</div>
+        <div class="cs-val"><code>LinearNormalizer</code> fit on full corpus, baked in via <code>set_normalizer()</code> — unit-scaled inputs and targets at inference.</div>
+      </div>
+
+      <div class="cs-row">
+        <div class="cs-key">Training</div>
+        <div class="cs-val"><strong>AdamW</strong> + cosine LR + linear warmup. Grad accumulation supported. <strong>EMA shadow</strong> (decay 0.995) used for val and checkpointing.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ── RIGHT ────────────────────────────────────────────── -->
+  <div class="right">
+    <div class="section-label amber">// Demo Video</div>
+
+    <video controls>
+      <source src="Demo_Success_Recording.mov">
+    </video>
+
+    <div class="video-caption">
+      <strong>Success criterion:</strong> any single door reaching ≥ 20% open counts as a success.
+      Evaluated over 20 episodes on pretrain layouts.
+    </div>
+
+    <!-- Loss graph — fills remaining right-panel space -->
+    <div class="section-label">// Diffusion Policy Training Loss</div>
+    <div class="loss-graph-container">
+      <img src="diff_policy_loss_graph.jpeg" alt="Diffusion Policy Loss Graph" />
+    </div>
+
+    <!-- Loss summary — fixed height at bottom -->
+    <div class="loss-summary">
+      <div class="loss-summary-grid">
+        <div class="ls-item">
+          <div class="ls-dot blue"></div>
+          <div class="ls-text"><strong>Train loss</strong> drops steeply in the first 20 epochs, then continues decreasing through epoch 100 — no plateau, model is still learning.</div>
+        </div>
+        <div class="ls-item">
+          <div class="ls-dot orange"></div>
+          <div class="ls-text"><strong>Val loss</strong> tracks train early on, then flattens ~epoch 40 with slight wobble — mild overfitting as validation patterns saturate.</div>
+        </div>
+        <div class="ls-item">
+          <div class="ls-dot blue"></div>
+          <div class="ls-text"><strong>Cosine LR</strong> keeps training stable — no loss spikes despite 100 epochs, confirming warmup + decay was well-tuned.</div>
+        </div>
+        <div class="ls-item">
+          <div class="ls-dot orange"></div>
+          <div class="ls-text"><strong>~0.04 gap</strong> at epoch 100 is acceptable for robotics imitation — EMA model likely closes this gap at inference.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+</body>
+</html>
